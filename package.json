@@ -1,1 +1,0 @@
-{"description":"Whitespace squeezer: collapse space/tab runs to one space and trim each line, minimum CPU (Node.js, stdlib only)","engines":{"node":">=22"},"license":"MIT","main":"main.js","name":"makefun-whitespace-squeezer","scripts":{"bench":"node bench.js","test":"node test.js"},"version":"1.0.0"}

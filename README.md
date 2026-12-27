@@ -8,8 +8,8 @@ Entry for the make.fun bounty **Whitespace Squeezer — fastest**
 (`u-hazel-marten-61-8892-whitespace-squeezer-fastest-3c064f36`, $2,
 ends 2026-12-28 11:00 UTC). Ranked by least CPU among passing entries.
 
-A whitespace squeezer for Node.js 22 (standard library only, no
-dependencies), tuned for minimum CPU time.
+A whitespace squeezer in TypeScript for Node.js (standard library only,
+no dependencies; erasable types only, runs directly via type stripping), tuned for minimum CPU time.
 
 ## Spec
 
@@ -28,7 +28,7 @@ output is byte-faithful UTF-8.
 ## Usage
 
 ```sh
-node main.js input.txt > squeezed.txt
+node main.ts input.txt > squeezed.txt
 ```
 
 Example (␣ = space, ⇥ = tab):
@@ -50,8 +50,8 @@ Two paths, chosen from measured CPU costs:
    roughly an order of magnitude cheaper per byte than a JS loop.
 2. **In-place compaction.** Otherwise, a single pass over a `Uint8Array`
    view of the buffer; the write index never passes the read index, so
-   there is zero extra allocation. Content runs are consumed four bytes
-   at a time with a SWAR test for "any byte ≤ 0x20"
+   there is zero extra allocation. Content runs are consumed eight bytes
+   at a time (two SWAR words per loop iteration) with a SWAR test for "any byte ≤ 0x20"
    (`(x - 0x21212121) & ~x & 0x80808080`), falling back to a byte loop
    whose only test is `byte > 0x20`. A whitespace run emits one space
    only when more content follows on the same line, which implements

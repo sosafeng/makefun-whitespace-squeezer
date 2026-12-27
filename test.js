@@ -1,5 +1,5 @@
 'use strict';
-// Correctness tests: spawn `node main.js <file>` and compare stdout bytes
+// Correctness tests: spawn `node main.ts <file>` and compare stdout bytes
 // exactly, plus exit code. Run: node test.js
 const { spawnSync } = require('node:child_process');
 const fs = require('node:fs');
@@ -13,7 +13,7 @@ let failed = 0;
 
 function run(input) {
   fs.writeFileSync(inputPath, input);
-  const r = spawnSync(process.execPath, [path.join(__dirname, 'main.js'), inputPath], {
+  const r = spawnSync(process.execPath, [path.join(__dirname, 'main.ts'), inputPath], {
     maxBuffer: 128 * 1024 * 1024,
   });
   return r;

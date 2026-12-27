@@ -1,6 +1,6 @@
 'use strict';
 // End-to-end performance test: generate deterministic input profiles, run
-// `node main.js <file>` as a child process, report best wall time of 3 runs
+// `node main.ts <file>` as a child process, report best wall time of 3 runs
 // (includes Node startup, file read and stdout write to a file).
 // Usage: node bench.js [sizeMB]   (default 16)
 const { spawnSync } = require('node:child_process');
@@ -68,7 +68,7 @@ for (const [name, gen] of Object.entries(profiles)) {
   for (let r = 0; r < 3; r++) {
     const fd = fs.openSync(outPath, 'w');
     const t = process.hrtime.bigint();
-    const res = spawnSync(process.execPath, [path.join(__dirname, 'main.js'), inPath], {
+    const res = spawnSync(process.execPath, [path.join(__dirname, 'main.ts'), inPath], {
       stdio: ['ignore', fd, 'inherit'],
     });
     const ms = Number(process.hrtime.bigint() - t) / 1e6;

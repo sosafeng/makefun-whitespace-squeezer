@@ -1,6 +1,5 @@
-'use strict';
 // Whitespace Squeezer — fastest entry.
-// Usage: node main.js <input-file>   (result written to stdout)
+// Usage: node main.ts <input-file>   (result written to stdout)
 //
 // Spec: input is a UTF-8 file (0-50 MB) with \n line endings. Collapse every
 // run of spaces/tabs to a single space, trim each line, keep empty lines and
@@ -21,28 +20,28 @@
 //     runs are consumed four bytes at a time with a SWAR test for
 //     "any byte <= 0x20"; short runs fall back to a byte loop whose only
 //     test is `byte > 0x20`.
-const { readFileSync, writeSync } = require('node:fs');
+import { readFileSync, writeSync } from "node:fs";
 
-const buf = readFileSync(process.argv[2]);
-const len = buf.length;
-let w = len; // bytes to write; compaction path lowers this
+const buf: Buffer = readFileSync(process.argv[2]);
+const len: number = buf.length;
+let w: number = len; // bytes to write; compaction path lowers this
 
-const clean =
+const clean: boolean =
   len < 16384
     ? false // tiny input: the JS pass is cheaper than the native checks
     : buf[0] !== 32 &&
       buf[len - 1] !== 32 &&
       buf.indexOf(9) === -1 &&
-      !/ {2}| \n|\n /.test(buf.toString('latin1'));
+      !/ {2}| \n|\n /.test(buf.toString("latin1"));
 
-if (!clean) {
-  const a = new Uint8Array(buf.buffer, buf.byteOffset, len);
-  const dv = new DataView(buf.buffer, buf.byteOffset, len);
+if (!clean && len > 0) {
+  const a: Uint8Array = new Uint8Array(buf.buffer, buf.byteOffset, len);
+  const dv: DataView = new DataView(buf.buffer, buf.byteOffset, len);
   w = 0; // write index
-  let i = 0; // read index
+  let i: number = 0; // read index
 
   while (i < len) {
-    let c = a[i];
+    let c: number = a[i];
     // Skip leading spaces/tabs of a line (trim left).
     while (c === 32 || c === 9) {
       i++;
@@ -58,10 +57,25 @@ if (!clean) {
     }
     // Inside a line with content.
     for (;;) {
-      // Content run, four bytes at a time while none of them is <= 0x20
-      // (space, tab, newline and other control bytes all end the run).
+      // Content run, eight bytes at a time (two SWAR words per loop
+      // iteration, halving loop overhead on long tokens) while none of
+      // them is <= 0x20 (space, tab, newline and other control bytes all
+      // end the run). A clean first word is still consumed when only the
+      // second word is dirty, so no tested work is thrown away.
+      while (i + 8 <= len) {
+        const x: number = dv.getUint32(i, true);
+        if (((x - 0x21212121) & ~x & 0x80808080) !== 0) break;
+        const y: number = dv.getUint32(i + 4, true);
+        if (w !== i) dv.setUint32(w, x, true);
+        w += 4;
+        i += 4;
+        if (((y - 0x21212121) & ~y & 0x80808080) !== 0) break;
+        if (w !== i) dv.setUint32(w, y, true);
+        w += 4;
+        i += 4;
+      }
       while (i + 4 <= len) {
-        const x = dv.getUint32(i, true);
+        const x: number = dv.getUint32(i, true);
         if (((x - 0x21212121) & ~x & 0x80808080) !== 0) break;
         if (w !== i) dv.setUint32(w, x, true);
         w += 4;
@@ -99,7 +113,7 @@ if (!clean) {
 
 // One synchronous write of the result (loop only if the OS accepts a
 // partial write, e.g. a full pipe).
-let off = 0;
+let off: number = 0;
 while (off < w) {
   off += writeSync(1, buf, off, w - off);
 }
